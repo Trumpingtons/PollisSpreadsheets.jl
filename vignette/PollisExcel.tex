@@ -53,7 +53,7 @@
   {CallFromExcel.jl (\nmcite{swannell2026}{Swannell, 2026}) calls Julia from worksheet formulas and VBA, through an
    add-in for Excel for Windows. Excel for Mac does not load add-ins of that kind (\nmcite{microsoft2026xll}{Microsoft,
    2026a}), and no package of the General registry, by name and description, brings Julia to Excel for Mac.}
-  {\package{PollisExcel}{https://github.com/Trumpingtons/PollisExcel.jl} 0.1.0, MIT:\newline
+  {\package{PollisExcel}{https://github.com/Trumpingtons/PollisExcel.jl} 0.1.1, MIT:\newline
    \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisExcel")}}
   {\fn{test/runtests.jl}: 52 tests of the values passed each way, the registration of functions, the server's answers
    on the local network, loading a module for a cell and the startup file. The worksheet functions were tried in Excel
@@ -149,7 +149,7 @@ end                                   # =JL.TRIPLE(7) once Excel is quit and reo
 \nmsection{What the checks show}
 \nmsub{In Excel}
 Typed in Excel 16.115.3 for Mac, with Portuguese settings, on 6 December 2026. The same requests, sent to the server of
-PollisExcel 0.1.0, give the same values.
+PollisExcel 0.1.1, give the same values.
 
 \begin{valuetable}{@{}P{62mm} L@{}}
 Formula & Result \\ \midrule

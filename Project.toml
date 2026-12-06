@@ -1,7 +1,7 @@
 name = "PollisExcel"
 uuid = "c0255960-7260-4633-99d4-7bed684710f8"
 authors = ["Antonio Saragga Seabra"]
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"

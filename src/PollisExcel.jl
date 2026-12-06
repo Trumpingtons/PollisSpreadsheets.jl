@@ -289,7 +289,8 @@ end
 
 const STARTUP_TEMPLATE = """
 # The startup file of Pollis in Excel: Julia code run when the server starts, before Excel calls it.
-# Load here the packages your worksheets use, and register your own functions, so every cell finds
+# It belongs to the server, not to a workbook: every workbook open in Excel calls the same server.
+# Load here the packages the workbooks use, and register your own functions, so every cell finds
 # them, whatever order Excel calculates the cells in.
 
 using LinearAlgebra
