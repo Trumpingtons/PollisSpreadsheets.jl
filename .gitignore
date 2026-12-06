@@ -1,0 +1,4 @@
+Manifest.toml
+/vignette/*.aux
+/vignette/*.log
+/vignette/*.out

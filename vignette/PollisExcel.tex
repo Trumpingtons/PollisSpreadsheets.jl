@@ -1,0 +1,200 @@
+% Pollis Domain Packages: PollisExcel.jl
+% Compile from this folder with: julia -e 'using PollisTeX; display(compile("PollisExcel.tex"))'
+% The formulas of the table "In Excel" were typed in Excel 16.115.3 for Mac, with Portuguese settings, on 6 December 2026.
+\input{vignette_style}
+
+% A package Pollis needs for a page of its own, not one that reproduces a paper: its own header, key facts and credit
+\renewcommand{\vignetteauthor}{Antonio Saragga Seabra}
+\renewcommand{\vignettedate}{6 December 2026}
+\renewcommand{\vignettelicense}{MIT}
+\fancyfoot[L]{\footnotesize\color{soft}\textbf{Pollis}\enspace Domain Packages\enspace·\enspace\nmtheme}
+\renewcommand{\nmhead}[3]{%
+  \renewcommand{\nmtheme}{#1}%
+  \thispagestyle{fancy}%
+  \begin{minipage}[c]{13mm}\pollislogo{11mm}\end{minipage}%
+  \begin{minipage}[c]{\dimexpr\linewidth-13mm\relax}
+    {\color{navy}\Large\bfseries Pollis}\enspace{\color{soft}Domain Packages}\hfill
+    {\color{deepamber}\small\bfseries\MakeUppercase{#1}}
+  \end{minipage}\par\vspace{7mm}
+  {\color{navy}\fontsize{22}{26}\selectfont\bfseries #2}\par\vspace{4pt}
+  {\color{soft}\large #3}\par\vspace{5mm}}
+\renewcommand{\factsheet}[4]{%
+  \begin{tcolorbox}[enhanced, colback=pale, colframe=pale, boxrule=0pt, sharp corners,
+    left=7pt, right=7pt, top=5pt, bottom=5pt, fontupper=\small]
+  \begin{tabularx}{\linewidth}{@{}>{\leavevmode\bfseries\color{navy}}p{27mm}>{\leavevmode}X@{}}
+  In Pollis & #1\\
+  Missing in Julia & #2\\
+  Package & #3\\
+  Tests & #4
+  \end{tabularx}
+  \end{tcolorbox}}
+\renewcommand{\nmcredit}{%
+  \par\vfill
+  \begin{minipage}[b]{0.78\linewidth}\footnotesize\color{soft}
+  Package written and tested with Claude Code (Anthropic) in Pollis.\par
+  \textcopyright\ 2026 \vignetteauthor\enspace·\enspace Licensed under \vignettelicense\enspace·\enspace\vignettedate
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.18\linewidth}\raggedleft\pollislogo{9mm}\par\vspace{2pt}{\footnotesize contact@pollis.org}\end{minipage}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+\emergencystretch=3em
+
+\nmhead{Pollis in Excel}
+  {PollisExcel: Julia functions in Excel worksheet formulas}
+  {A web server in the Julia session, an Office add-in for Excel for Mac that calls it, and functions of one's own
+   registered with \fn{@excel}}
+
+\factsheet
+  {Powers Compose \gt Pollis in Excel Lab \gt Set Up Excel..., whose steps install the package, start the server in
+   the Julia REPL, put the add-in into Excel and try the first formulas.}
+  {CallFromExcel.jl (\nmcite{swannell2026}{Swannell, 2026}) calls Julia from worksheet formulas and VBA, through an
+   add-in for Excel for Windows. Excel for Mac does not load add-ins of that kind (\nmcite{microsoft2026xll}{Microsoft,
+   2026a}), and no package of the General registry, by name and description, brings Julia to Excel for Mac.}
+  {\package{PollisExcel}{https://github.com/Trumpingtons/PollisExcel.jl} 0.1.0, MIT:\newline
+   \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisExcel")}}
+  {\fn{test/runtests.jl}: 52 tests of the values passed each way, the registration of functions, the server's answers
+   on the local network, loading a module for a cell and the startup file. The worksheet functions were tried in Excel
+   16.115.3 for Mac (next pages).}
+
+\nmsection{Why a package}
+Excel for Mac loads two kinds of add-ins: VBA add-ins (\fn{.xlam}) and Office add-ins written in JavaScript. It does
+not load the \fn{.xll} add-ins of Excel's C API, nor COM add-ins, which is what CallFromExcel's add-in is, built with
+Excel-DNA. An Office add-in can declare worksheet functions of its own, custom functions, with help in the formula bar
+and results that spill into the cells below and beside (\nmcite{microsoft2026custom}{Microsoft, 2026b}). It cannot
+start a program, so Julia must already be running: PollisExcel runs a small web server in the Julia session, on
+\fn{127.0.0.1}, port 2700, and the add-in Pollis in Excel sends it each formula's arguments and spills its answer. The
+server runs in the background, so the session stays free: code typed in the REPL and code the cells send run in the
+same \fn{Main}, and a function defined in the REPL is one Excel can call.
+
+\nmsection{How a formula reaches Julia}
+\begin{enumerate}[label=\arabic*.]
+  \item Excel loads the add-in from the server: its page, its JavaScript and the list of its functions, with their
+    descriptions and arguments, which the server writes from the functions registered at that moment.
+  \item A cell calls a function of the add-in, \fn{=JL.CALL("eigvals"; B1:C2)}. Its JavaScript posts the name and
+    the values of the range, as rows in JSON, to the server.
+  \item The server turns the rows into a Julia matrix, calls the function, and answers with the rows of its result,
+    or with the error Julia gave.
+  \item The add-in returns the rows to Excel, which spills them, or shows \fn{\#VALUE!} and lists the error, with
+    its cell, in the add-in's pane.
+\end{enumerate}
+
+\nmsection{The functions}
+\nmsub{In Julia}
+\begin{valuetable}{@{}P{44mm} L@{}}
+Function & What it does \\ \midrule
+\fn{serve(; port, startup, mod)} & starts the server in the background, after running the startup file, if one is given; cells evaluate code in \fn{mod}, \fn{Main} by default \\
+\fn{stop()} & stops the server \\
+\fn{excel(f, name; description, args)} & registers \fn{f} as \fn{=JL.NAME}, with a description and the names of its arguments for the formula bar \\
+\fn{@excel "..." function f(x, y) ... end} & defines \fn{f} and registers it as \fn{=JL.F}, with the names of its arguments \\
+\fn{install\_addin(; port)} & puts the add-in into Excel for Mac, in its folder of add-ins in development \\
+\fn{uninstall\_addin()} & takes it out \\
+\fn{range\_table(m)} & a table, a NamedTuple of vectors, from a range whose first row names its columns \\
+\end{valuetable}
+
+\nmsub{In Excel}
+\begin{valuetable}{@{}P{44mm} L@{}}
+Worksheet function & What it does \\ \midrule
+\fn{=JL.EVAL(code)} & evaluates Julia code given as text, such as \fn{"using LinearAlgebra"}, and returns its value \\
+\fn{=JL.CALL(name; x; y; ...)} & calls the Julia function \fn{name} with the values or ranges that follow \\
+\fn{=JL.NAME(x; y; ...)} & calls a function registered with \fn{excel} or \fn{@excel} \\
+\end{valuetable}
+
+\noindent Excel separates arguments with \fn{;} when its decimal separator is a comma, as with Portuguese or German
+settings, and with \fn{,} otherwise. The examples here use \fn{;}.
+
+\nmsub{Values each way}
+Excel holds numbers, text, true and false, and errors. A range comes to Julia as a matrix: a \fn{Matrix\{Float64\}}
+when every cell holds a number, else a \fn{Matrix\{Any\}}; a single cell comes as a value, and an empty cell as
+\fn{missing}. Every number is a \fn{Float64}, whole numbers too, as Excel holds them. A result goes back as rows: a
+vector as a column, a matrix as its rows, a table of Tables.jl (\nmcite{quinn2026}{Quinn, 2026}), such as a NamedTuple
+of vectors, as a header row and its rows, and \fn{nothing} and \fn{missing} as empty cells. Numbers that are not finite
+and values of other types go back as their text.
+
+\nmsub{The startup file}
+Excel calculates the cells in an order of its own, and knows nothing of what one cell's Julia code does for another:
+a cell that calls \fn{eigvals} may be calculated before the cell that runs \fn{using LinearAlgebra}. The startup file,
+run by \fn{serve(startup = ...)} before the server answers, loads the packages the worksheets use and registers their
+functions, so that every cell finds them. When the file is missing, \fn{serve} writes a template there, which loads
+LinearAlgebra and registers \fn{=JL.ADD}. A name that begins with a module not loaded yet, \fn{"Statistics.mean"},
+loads the module first, as \fn{import Statistics} would, if it is installed in the active environment.
+
+\nmsection{A worked example}
+\begin{footnotesize}
+\begin{verbatim}
+using PollisExcel
+serve(startup = "excel/startup.jl")   # Julia answers Excel at http://localhost:2700
+install_addin()                       # then quit and reopen Excel; Home > Add-ins > Pollis in Excel
+
+@excel "Three times x." function triple(x)
+    3x
+end                                   # =JL.TRIPLE(7) once Excel is quit and reopened
+\end{verbatim}
+\end{footnotesize}
+
+\noindent In the sheet, with 2 and 1 in B1:C1 and 1 and 2 in B2:C2:
+
+\begin{footnotesize}
+\begin{verbatim}
+=JL.CALL("eigvals"; B1:C2)                                     spills 1 and 3
+=JL.CALL("Statistics.mean"; B1:C2)                             1.5
+=JL.ADD(B1:B2; C1:C2)                                          spills 3 and 3
+=JL.EVAL("(city=[""Oxford"",""Bruges""], population=[162100, 118000])")
+                                                               spills a table with its header row
+\end{verbatim}
+\end{footnotesize}
+
+\nmsection{What the checks show}
+\nmsub{In Excel}
+Typed in Excel 16.115.3 for Mac, with Portuguese settings, on 6 December 2026.
+
+\begin{valuetable}{@{}P{62mm} L@{}}
+Formula & Result \\ \midrule
+the add-in, served from \fn{http://localhost:2700} & loaded, with no certificate; its Julia tab on the ribbon \\
+\fn{=JL.CALL("sqrt"; B1)}, B1 holding 4 & 2 \\
+\fn{=JL.CALL("eigvals"; B1:C2)}, the matrix 1 2; 2 1 & spills $-$1 and 3 \\
+\fn{=JL.ADD(B1:B2; C1:C2)} & spills 3 and 3 \\
+\fn{=JL.CALL("Statistics.mean"; B1:C2)}, no \fn{using} cell & 1.5 \\
+\fn{=JL.CALL("NotAPackage.f")} & \fn{\#VALUE!}; the pane: NotAPackage is not installed \\
+\fn{=JL.EVAL(SQRT(B1))} & \fn{\#VALUE!}; the pane: JL.EVAL takes Julia code as text \\
+\fn{=JL.TRIPLE(7)}, registered while Excel ran & 21, once Excel was quit and reopened \\
+typing \fn{=JL.} & the functions and their arguments in the formula bar \\
+\end{valuetable}
+
+\nmsub{Tests}
+The 52 tests of \fn{test/runtests.jl} check, among others, that a range of numbers comes as a \fn{Matrix\{Float64\}}
+and an empty cell as \fn{missing}; that a NamedTuple of vectors and a vector of NamedTuples go back with their header
+row; that \fn{@excel} takes the names of a function's arguments, typed or not; that names Excel would refuse are
+refused, and \fn{EVAL} and \fn{CALL} kept for the add-in; and, through a server on the local network, that
+\fn{eigvals} of the matrix 2 1; 1 2 gives 1 and 3, that \fn{Statistics.mean} of 1, 2 and 6 gives 3 after loading
+Statistics, and that a file outside the add-in's folder is not served.
+
+\nmsection{Limits}
+\begin{itemize}
+  \item \textbf{Excel for Mac only.} \fn{install\_addin} puts the add-in into the folder Excel for Mac reads; Excel for
+    Windows loads add-ins in development from a shared folder instead, and CallFromExcel serves it.
+  \item \textbf{New functions after a restart.} Excel reads the add-in's list of functions when it loads the add-in: a
+    function registered later is called by its own name once Excel is quit and reopened, and by \fn{JL.CALL} at once.
+  \item \textbf{Errors in the pane.} Excel for Mac shows \fn{\#VALUE!} and ``Error in Value'' without the add-in's
+    message, which the pane lists with its cell. A formula Excel refuses itself, with too many arguments, never reaches
+    the add-in, and the pane keeps the cell's earlier message.
+  \item \textbf{Whole numbers.} A function that takes only integers, such as \fn{Dates.dayname}, fails on a
+    \fn{Float64}: convert in Julia, \fn{Int(x)}.
+  \item \textbf{No VBA.} VBA cannot call an Office add-in written in JavaScript.
+  \item \textbf{No handles.} Results go to the sheet as values; objects are not kept in Julia between formulas.
+  \item \textbf{Any program on the computer can send code.} The server listens on \fn{127.0.0.1} only, but runs the
+    Julia code any program on the same computer sends it. \fn{stop()} closes it.
+\end{itemize}
+
+\nmsection{References}
+{\footnotesize\raggedright\setlength{\parskip}{1pt}
+\nmref{microsoft2026xll}{Microsoft (2026a). Extend custom functions with XLL user-defined functions. \emph{Office Add-ins documentation}. \href{https://learn.microsoft.com/office/dev/add-ins/excel/make-custom-functions-compatible-with-xll-udf}{\color{pblue}learn.microsoft.com}}
+\nmref{microsoft2026custom}{Microsoft (2026b). Create custom functions in Excel. \emph{Office Add-ins documentation}. \href{https://learn.microsoft.com/office/dev/add-ins/excel/custom-functions-overview}{\color{pblue}learn.microsoft.com}}
+\nmref{quinn2026}{Quinn, J. (2026). Tables.jl: an interface for tables in Julia. \href{https://github.com/JuliaData/Tables.jl}{\color{pblue}github.com/JuliaData/Tables.jl}}
+\nmref{swannell2026}{Swannell, P. (2026). CallFromExcel.jl: call Julia from Microsoft Excel worksheet formulas and VBA, version 0.2.2. \href{https://github.com/PGS62/CallFromExcel.jl}{\color{pblue}github.com/PGS62/CallFromExcel.jl}}
+}
+
+\nmcredit
+\end{document}

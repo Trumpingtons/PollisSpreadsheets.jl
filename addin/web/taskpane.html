@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Pollis in Excel</title>
+	<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+	<script src="functions.js"></script>
+	<style>
+		:root { color-scheme: light dark; }
+		body { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; margin: 12px; color: CanvasText; background: Canvas; }
+		code { font-family: Menlo, monospace; color: #a8650d; }
+		@media (prefers-color-scheme: dark) { code { color: #e8a33d; } }
+		#status { margin: 8px 0; }
+		li { margin: 2px 0; }
+		#errorsTitle { margin-top: 16px; }
+		#errors li { margin: 6px 0; }
+		.message { white-space: pre-wrap; font-size: 12px; margin-top: 2px; }
+	</style>
+</head>
+<body>
+	<div id="status">Asking Julia...</div>
+	<div>Functions:</div>
+	<ul id="functions"></ul>
+	<button id="refresh">Refresh</button>
+	<div id="errorsTitle">Errors:</div>
+	<ul id="errors"></ul>
+	<script>
+		async function refresh() {
+			const status = document.getElementById('status');
+			const list = document.getElementById('functions');
+			list.innerHTML = '';
+			try {
+				const answer = await (await fetch('/status')).json();
+				status.textContent = `Julia ${answer.julia} is answering.`;
+				for (const id of ['EVAL', 'CALL', ...answer.functions]) {
+					const item = document.createElement('li');
+					item.innerHTML = `<code>=JL.${id}</code>`;
+					list.appendChild(item);
+				}
+			} catch (e) {
+				status.textContent = 'Julia is not answering: run serve() of PollisExcel in Julia.';
+			}
+		}
+		function showErrors() {
+			const list = document.getElementById('errors');
+			list.innerHTML = '';
+			document.getElementById('errorsTitle').textContent = recentErrors.length ? 'Errors:' : 'No errors.';
+			for (const error of recentErrors) {
+				const item = document.createElement('li');
+				const cell = document.createElement('code');
+				cell.textContent = error.cell.replace(/^.*!/, '');
+				cell.title = error.cell;
+				const message = document.createElement('div');
+				message.className = 'message';
+				message.textContent = error.message;
+				item.append(cell, message);
+				list.appendChild(item);
+			}
+		}
+		Office.onReady(() => {
+			document.getElementById('refresh').onclick = refresh;
+			onRecentErrorsChange = showErrors;
+			refresh();
+			showErrors();
+		});
+	</script>
+</body>
+</html>
