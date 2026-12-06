@@ -31,7 +31,7 @@ Quit and reopen Excel, open Pollis in Excel with Add-ins on the Home tab, and ty
 
 ## Documentation
 
-The vignette, `vignette/PollisExcel.tex`, describes the functions, the startup file, tables and the limits. In Pollis, Compose › Pollis in Excel Lab › Set Up Excel... does each step.
+The vignette, `vignette/PollisExcel.tex`, describes the functions, the startup file, tables and the limits. In Pollis, Compose › Julia Functions in Excel › Set Up Excel... does each step.
 
 The design follows CallFromExcel.jl by Philip Swannell, which brings Julia to Excel for Windows.
 
