@@ -8,6 +8,7 @@ functions `=JL.EVAL`, `=JL.CALL` and those registered with [`excel`](@ref) or [`
 module PollisExcel
 
 using HTTP, JSON3, Tables
+using PrecompileTools: @setup_workload, @compile_workload
 
 export serve, stop, excel, @excel, install_addin, uninstall_addin, range_table
 
@@ -213,15 +214,31 @@ end
 
 call(name::AbstractString, args) = Base.invokelatest(resolve(name), map(from_excel, args)...)
 
-function answer(f)
+"""
+What one call of a cell gives: its value as the rows Excel spills, or the error Julia gave.
+"""
+function outcome(f)
 	try
-		JSON3.write((ok=true, value=to_excel(f())))
+		(ok=true, value=to_excel(f()))
 	catch e
 		e = e isa LoadError ? e.error : e
 		@debug "Pollis in Excel: Julia error" exception = (e, catch_backtrace())
-		JSON3.write((ok=false, error=sprint(showerror, e)))
+		(ok=false, error=sprint(showerror, e))
 	end
 end
+
+answer(f) = JSON3.write(outcome(f))
+
+"""
+One call of a batch: `code` for `JL.EVAL`, or `name` and `args` for `JL.CALL` and the registered functions.
+"""
+run_call(c) = haskey(c, :code) ? evaluate(c.code) : call(c.name, get(c, :args, ()))
+
+"""
+The answers to the calls Excel made in one recalculation, sent together by the add-in, in their order: one
+call's error leaves the others' answers as they are.
+"""
+batch_answers(calls) = JSON3.write((answers=[outcome(() -> run_call(c)) for c in calls],))
 
 # ---------------------------------------------------------------- the add-in's files
 
@@ -262,6 +279,7 @@ function handle(req::HTTP.Request)
 		body = JSON3.read(body_bytes(req))
 		target == "/eval" && return respond(200, TYPES[".json"], answer(() -> evaluate(body.code)))
 		target == "/call" && return respond(200, TYPES[".json"], answer(() -> call(body.name, body.args)))
+		target == "/batch" && return respond(200, TYPES[".json"], batch_answers(body.calls))
 	elseif target == "/functions.json"
 		return respond(200, TYPES[".json"], metadata())
 	elseif target == "/functions.js"
@@ -283,6 +301,31 @@ function handle_safely(req::HTTP.Request)
 	catch e
 		respond(500, "text/plain", sprint(showerror, e))
 	end
+end
+
+# ---------------------------------------------------------------- the warm-up
+
+"""
+Practice requests, of each kind Excel sends, with no side effect in the module cells evaluate code in.
+"""
+const PRACTICE = [
+	("/eval", (code="1 + 1",)),
+	("/call", (name="+", args=[[[1, 2], [3, 4]], 2.5])),
+	("/batch", (calls=[(code="sqrt(2)",), (name="+", args=[[["a"]], 1]), (name="*", args=[[[1.5, 2]], [[3], [4]]])],)),
+]
+
+"""
+Passes the practice requests through the server's code, so that Excel's first calls do not wait while
+Julia compiles it.
+"""
+function warm_up()
+	for (target, body) in PRACTICE
+		handle(HTTP.Request("POST", target, ["Content-Type" => "application/json"], JSON3.write(body)))
+	end
+	for target in ("/functions.json", "/functions.js", "/status")
+		handle(HTTP.Request("GET", target))
+	end
+	nothing
 end
 
 # ---------------------------------------------------------------- the startup file
@@ -322,13 +365,16 @@ end
 Starts the server Excel calls, in the background, so the Julia session stays free: code that cells
 evaluate runs in `mod`, and functions defined there are what `JL.CALL` finds. `startup` names a startup
 file run first, with the packages to load and the functions to register; a template is written there
-if it is missing. A server already running is stopped first.
+if it is missing. Practice requests then pass through the server's code, so that Excel's first calls do
+not wait while Julia compiles it. A server already running is stopped first.
 """
 function serve(; port::Integer=DEFAULT_PORT, startup=get(ENV, "POLLIS_EXCEL_STARTUP", nothing), mod::Module=Main)
 	stop()
 	STATE.port = port
 	STATE.mod = mod
 	startup === nothing || run_startup(startup, mod)
+	# Again at each start, as the packages the startup file loads may have made Julia compile it afresh
+	warm_up()
 	STATE.server = HTTP.serve!(handle_safely, "127.0.0.1", port)
 	@info "Pollis in Excel: Julia answers Excel at $(base_url())"
 	nothing
@@ -381,6 +427,22 @@ function uninstall_addin()
 	isfile(file) || return false
 	rm(file)
 	true
+end
+
+# ---------------------------------------------------------------- precompiling
+
+# The server's code compiled with the package, so that it is ready when Excel first calls; code is evaluated in
+# this module here, as Main cannot be changed while a package precompiles
+@setup_workload begin
+	@compile_workload begin
+		mod = STATE.mod
+		STATE.mod = @__MODULE__
+		try
+			warm_up()
+		finally
+			STATE.mod = mod
+		end
+	end
 end
 
 end

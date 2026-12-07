@@ -68,7 +68,9 @@ module Sheet end
 	empty!(FUNCTIONS)
 	excel((x, y) -> x .+ y, "add")
 	port = 27012
+	before = names(Sheet; all=true)
 	serve(; port=port, mod=Sheet)
+	@test names(Sheet; all=true) == before
 	post(path, body) = JSON3.read(body_bytes(HTTP.post("http://127.0.0.1:$port$path", ["Content-Type" => "application/json"], JSON3.write(body))))
 	try
 		@test post("/eval", (code="1 + 1",)).value == [[2.0]]
@@ -84,6 +86,13 @@ module Sheet end
 		undefined = post("/eval", (code="not_defined_here",))
 		@test !undefined.ok
 		@test occursin("UndefVarError", undefined.error)
+		batch = post("/batch", (calls=[(code="2 + 3",), (name="ADD", args=[[[1, 2]], [[10, 20]]]), (code="not_defined_here",), (name="eigvals", args=[[[4, 0], [0, 9]]])],)).answers
+		@test [a.ok for a in batch] == [true, true, false, true]
+		@test batch[1].value == [[5.0]]
+		@test batch[2].value == [[11.0, 22.0]]
+		@test occursin("UndefVarError", batch[3].error)
+		@test batch[4].value == [[4.0], [9.0]]
+		@test post("/batch", (calls=[],)).answers == []
 		status = JSON3.read(body_bytes(HTTP.get("http://127.0.0.1:$port/status")))
 		@test status.functions == ["ADD"]
 		@test HTTP.get("http://127.0.0.1:$port/taskpane.html").status == 200

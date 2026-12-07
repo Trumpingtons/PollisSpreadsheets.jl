@@ -73,10 +73,11 @@ same \fn{Main}, and a function defined in the REPL is one Excel can call.
 \begin{enumerate}[label=\arabic*.]
   \item Excel loads the add-in from the server: its page, its JavaScript and the list of its functions, with their
     descriptions and arguments, which the server writes from the functions registered at that moment.
-  \item A cell calls a function of the add-in, \fn{=JL.CALL("eigvals"; B1:C2)}. Its JavaScript posts the name and
-    the values of the range, as rows in JSON, to the server.
-  \item The server turns the rows into a Julia matrix, calls the function, and answers with the rows of its result,
-    or with the error Julia gave.
+  \item A cell calls a function of the add-in, \fn{=JL.CALL("eigvals"; B1:C2)}. Its JavaScript gathers the calls
+    Excel makes in one recalculation, for 15 milliseconds or up to 200 calls, and posts them together, each with its
+    name and the values of its ranges, as rows in JSON, to the server.
+  \item The server turns each call's rows into a Julia matrix, calls the function, and answers with the rows of each
+    result, or with the error Julia gave, which leaves the other calls' answers as they are.
   \item The add-in returns the rows to Excel, which spills them, or shows \fn{\#VALUE!} and lists the error, with
     its cell, in the add-in's pane.
 \end{enumerate}
@@ -85,7 +86,7 @@ same \fn{Main}, and a function defined in the REPL is one Excel can call.
 \nmsub{In Julia}
 \begin{valuetable}{@{}P{44mm} L@{}}
 Function & What it does \\ \midrule
-\fn{serve(; port, startup, mod)} & starts the server in the background, after running the startup file, if one is given; cells evaluate code in \fn{mod}, \fn{Main} by default \\
+\fn{serve(; port, startup, mod)} & starts the server in the background, after running the startup file, if one is given, and passing practice requests through the server's code, so that Excel's first calls do not wait while Julia compiles it; cells evaluate code in \fn{mod}, \fn{Main} by default \\
 \fn{stop()} & stops the server \\
 \fn{excel(f, name; description, args)} & registers \fn{f} as \fn{=JL.NAME}, with a description and the names of its arguments for the formula bar \\
 \fn{@excel "..." function f(x, y) ... end} & defines \fn{f} and registers it as \fn{=JL.F}, with the names of its arguments \\
