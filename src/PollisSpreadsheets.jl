@@ -1,16 +1,16 @@
 """
-    PollisExcel
+    PollisSpreadsheets
 
-Julia functions in Excel worksheet formulas, on macOS. `serve()` starts a small web server in the Julia
-session; the add-in Pollis in Excel, put into Excel by `install_addin()`, calls it from the worksheet
+Julia functions in spreadsheet formulas, in Excel for Mac. `serve()` starts a small web server in the Julia
+session; the add-in Pollis in Excel, put into Excel by `install_excel()`, calls it from the worksheet
 functions `=JL.EVAL`, `=JL.CALL` and those registered with [`excel`](@ref) or [`@excel`](@ref).
 """
-module PollisExcel
+module PollisSpreadsheets
 
 using HTTP, JSON3, Tables
 using PrecompileTools: @setup_workload, @compile_workload
 
-export serve, stop, excel, @excel, install_addin, uninstall_addin, range_table
+export serve, stop, excel, @excel, install_excel, uninstall_excel, range_table
 
 """The port the server listens on by default."""
 const DEFAULT_PORT = 2700
@@ -352,7 +352,7 @@ function run_startup(file::AbstractString, mod::Module)
 		write(file, STARTUP_TEMPLATE)
 		@info "Pollis in Excel: wrote a startup file at $file"
 	end
-	Base.invokelatest(Core.eval, mod, :(using PollisExcel))
+	Base.invokelatest(Core.eval, mod, :(using PollisSpreadsheets))
 	Base.include(mod, file)
 	file
 end
@@ -402,14 +402,14 @@ function manifest(port=STATE.port)
 end
 
 """
-    install_addin(; port = 2700) -> String
+    install_excel(; port = 2700) -> String
 
 Puts the add-in Pollis in Excel into Excel for Mac, for the server on `port`, and returns its file. Quit
 and reopen Excel, then open it with Add-ins on the Home tab. macOS only: Excel for Windows loads its
 add-ins in development from a shared folder instead.
 """
-function install_addin(; port::Integer=STATE.port)
-	Sys.isapple() || throw(ErrorException("install_addin puts the add-in into Excel for Mac; on other systems, load addin/manifest.template.xml as Excel's documentation describes."))
+function install_excel(; port::Integer=STATE.port)
+	Sys.isapple() || throw(ErrorException("install_excel puts the add-in into Excel for Mac; on other systems, load addin/manifest.template.xml as Excel's documentation describes."))
 	folder = addin_folder()
 	mkpath(folder)
 	file = joinpath(folder, ADDIN_FILE)
@@ -418,11 +418,11 @@ function install_addin(; port::Integer=STATE.port)
 end
 
 """
-    uninstall_addin() -> Bool
+    uninstall_excel() -> Bool
 
 Takes the add-in out of Excel for Mac; true if it was there. Excel drops it once it is quit and reopened.
 """
-function uninstall_addin()
+function uninstall_excel()
 	file = joinpath(addin_folder(), ADDIN_FILE)
 	isfile(file) || return false
 	rm(file)

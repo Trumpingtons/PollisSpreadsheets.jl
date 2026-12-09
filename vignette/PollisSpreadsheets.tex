@@ -1,5 +1,5 @@
-% Pollis Domain Packages: PollisExcel.jl
-% Compile from this folder with: julia -e 'using PollisTeX; display(compile("PollisExcel.tex"))'
+% Pollis Domain Packages: PollisSpreadsheets.jl
+% Compile from this folder with: julia -e 'using PollisTeX; display(compile("PollisSpreadsheets.tex"))'
 % The formulas of the table "In Excel" were typed in Excel 16.115.3 for Mac, with Portuguese settings, on 6 December 2026.
 \input{vignette_style}
 
@@ -43,19 +43,19 @@
 \emergencystretch=3em
 
 \nmhead{Pollis in Excel}
-  {PollisExcel: Julia functions in Excel formulas}
+  {PollisSpreadsheets: Julia functions in Excel formulas}
   {A web server in the Julia session, an Office add-in for Excel for Mac that calls it, and functions of one's own
    registered with \fn{@excel}}
 
 \factsheet
-  {Powers Compose \gt Julia Functions in Excel \gt Set Up Excel..., whose steps install the package, start the server in
+  {Powers Compose \gt Spreadsheets \gt Create a Julia Excel Add-On, whose steps install the package, start the server in
    the Julia REPL, put the add-in into Excel and try the first formulas.}
   {CallFromExcel.jl (\nmcite{swannell2026}{Swannell, 2026}) calls Julia from worksheet formulas and VBA, through an
    add-in for Excel for Windows. Excel for Mac does not load add-ins of that kind (\nmcite{microsoft2026xll}{Microsoft,
    2026a}), and no package of the General registry, by name and description, brings Julia to Excel for Mac.}
-  {\package{PollisExcel}{https://github.com/Trumpingtons/PollisExcel.jl} 0.1.1, MIT:\newline
-   \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisExcel")}}
-  {\fn{test/runtests.jl}: 52 tests of the values passed each way, the registration of functions, the server's answers
+  {\package{PollisSpreadsheets}{https://github.com/Trumpingtons/PollisSpreadsheets.jl} 0.1.0, MIT:\newline
+   \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisSpreadsheets")}}
+  {\fn{test/runtests.jl}: 59 tests of the values passed each way, the registration of functions, the server's answers
    on the local network, loading a module for a cell and the startup file. The worksheet functions were tried in Excel
    16.115.3 for Mac (next pages).}
 
@@ -64,7 +64,7 @@ Excel for Mac loads two kinds of add-ins: VBA add-ins (\fn{.xlam}) and Office ad
 not load the \fn{.xll} add-ins of Excel's C API, nor COM add-ins, which is what CallFromExcel's add-in is, built with
 Excel-DNA. An Office add-in can declare worksheet functions of its own, custom functions, with help in the formula bar
 and results that spill into the cells below and beside (\nmcite{microsoft2026custom}{Microsoft, 2026b}). It cannot
-start a program, so Julia must already be running: PollisExcel runs a small web server in the Julia session, on
+start a program, so Julia must already be running: PollisSpreadsheets runs a small web server in the Julia session, on
 \fn{127.0.0.1}, port 2700, and the add-in Pollis in Excel sends it each formula's arguments and spills its answer. The
 server runs in the background, so the session stays free: code typed in the REPL and code the cells send run in the
 same \fn{Main}, and a function defined in the REPL is one Excel can call.
@@ -90,8 +90,8 @@ Function & What it does \\ \midrule
 \fn{stop()} & stops the server \\
 \fn{excel(f, name; description, args)} & registers \fn{f} as \fn{=JL.NAME}, with a description and the names of its arguments for the formula bar \\
 \fn{@excel "..." function f(x, y) ... end} & defines \fn{f} and registers it as \fn{=JL.F}, with the names of its arguments \\
-\fn{install\_addin(; port)} & puts the add-in into Excel for Mac, in its folder of add-ins in development \\
-\fn{uninstall\_addin()} & takes it out \\
+\fn{install\_excel(; port)} & puts the add-in into Excel for Mac, in its folder of add-ins in development \\
+\fn{uninstall\_excel()} & takes it out \\
 \fn{range\_table(m)} & a table, a NamedTuple of vectors, from a range whose first row names its columns \\
 \end{valuetable}
 
@@ -125,9 +125,9 @@ loads the module first, as \fn{import Statistics} would, if it is installed in t
 \nmsection{A worked example}
 \begin{footnotesize}
 \begin{verbatim}
-using PollisExcel
+using PollisSpreadsheets
 serve(startup = "excel/startup.jl")   # Julia answers Excel at http://localhost:2700
-install_addin()                       # then quit and reopen Excel; Home > Add-ins > Pollis in Excel
+install_excel()                       # then quit and reopen Excel; Home > Add-ins > Pollis in Excel
 
 @excel "Three times x." function triple(x)
     3x
@@ -150,7 +150,7 @@ end                                   # =JL.TRIPLE(7) once Excel is quit and reo
 \nmsection{What the checks show}
 \nmsub{In Excel}
 Typed in Excel 16.115.3 for Mac, with Portuguese settings, on 6 December 2026. The same requests, sent to the server of
-PollisExcel 0.1.1, give the same values.
+PollisSpreadsheets 0.1.0, give the same values.
 
 \begin{valuetable}{@{}P{62mm} L@{}}
 Formula & Result \\ \midrule
@@ -166,7 +166,7 @@ typing \fn{=JL.} & the functions and their arguments in the formula bar \\
 \end{valuetable}
 
 \nmsub{Tests}
-The 52 tests of \fn{test/runtests.jl} check, among others, that a range of numbers comes as a \fn{Matrix\{Float64\}}
+The 59 tests of \fn{test/runtests.jl} check, among others, that a range of numbers comes as a \fn{Matrix\{Float64\}}
 and an empty cell as \fn{missing}; that a NamedTuple of vectors and a vector of NamedTuples go back with their header
 row; that \fn{@excel} takes the names of a function's arguments, typed or not; that names Excel would refuse are
 refused, and \fn{EVAL} and \fn{CALL} kept for the add-in; and, through a server on the local network, that
@@ -175,7 +175,7 @@ Statistics, and that a file outside the add-in's folder is not served.
 
 \nmsection{Limits}
 \begin{itemize}
-  \item \textbf{Excel for Mac only.} \fn{install\_addin} puts the add-in into the folder Excel for Mac reads; Excel for
+  \item \textbf{Excel for Mac only.} \fn{install\_excel} puts the add-in into the folder Excel for Mac reads; Excel for
     Windows loads add-ins in development from a shared folder instead, and CallFromExcel serves it.
   \item \textbf{New functions after a restart.} Excel reads the add-in's list of functions when it loads the add-in: a
     function registered later is called by its own name once Excel is quit and reopened, and by \fn{JL.CALL} at once.

@@ -69,7 +69,7 @@ async function sendWaiting() {
 		}
 		answers = (await response.json()).answers;
 	} catch (e) {
-		batch.forEach(c => c.reject(fail(c.invocation, CustomFunctions.ErrorCode.notAvailable, 'Julia is not answering: run serve() of PollisExcel in Julia.')));
+		batch.forEach(c => c.reject(fail(c.invocation, CustomFunctions.ErrorCode.notAvailable, 'Julia is not answering: run serve() of PollisSpreadsheets in Julia.')));
 		return;
 	}
 	batch.forEach((c, i) => {

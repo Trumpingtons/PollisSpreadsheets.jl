@@ -1,5 +1,5 @@
-using PollisExcel, Test, HTTP, JSON3
-using PollisExcel: from_excel, to_excel, metadata, functions_js, FUNCTIONS, body_bytes, manifest
+using PollisSpreadsheets, Test, HTTP, JSON3
+using PollisSpreadsheets: from_excel, to_excel, metadata, functions_js, FUNCTIONS, body_bytes, manifest
 
 @testset "values from Excel" begin
 	@test from_excel([[1, 2], [3, 4]]) == [1.0 2.0; 3.0 4.0]
@@ -106,7 +106,7 @@ end
 	empty!(FUNCTIONS)
 	file = joinpath(mktempdir(), "excel", "startup.jl")
 	sheet = Module(:StartupSheet)
-	PollisExcel.run_startup(file, sheet)
+	PollisSpreadsheets.run_startup(file, sheet)
 	@test isfile(file)
 	@test haskey(FUNCTIONS, "ADD")
 	@test FUNCTIONS["ADD"].args == ["x", "y"]
