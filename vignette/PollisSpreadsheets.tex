@@ -43,21 +43,22 @@
 \emergencystretch=3em
 
 \nmhead{Pollis in Excel}
-  {PollisSpreadsheets: Julia functions in Excel formulas}
+  {PollisSpreadsheets: Julia in Excel formulas and Google Sheets}
   {A web server in the Julia session, an Office add-in for Excel for Mac that calls it, and functions of one's own
-   registered with \fn{@excel}}
+   registered with \fn{@excel}; Google Sheets written and read through its web API}
 
 \factsheet
   {Powers Compose \gt Spreadsheets \gt Create a Julia Excel Add-On, whose steps install the package, start the server in
-   the Julia REPL, put the add-in into Excel and try the first formulas.}
+   the Julia REPL, put the add-in into Excel and try the first formulas, and Write and Import Google Sheets.}
   {CallFromExcel.jl (\nmcite{swannell2026}{Swannell, 2026}) calls Julia from worksheet formulas and VBA, through an
    add-in for Excel for Windows. Excel for Mac does not load add-ins of that kind (\nmcite{microsoft2026xll}{Microsoft,
    2026a}), and no package of the General registry, by name and description, brings Julia to Excel for Mac.}
-  {\package{PollisSpreadsheets}{https://github.com/Trumpingtons/PollisSpreadsheets.jl} 0.1.0, MIT:\newline
+  {\package{PollisSpreadsheets}{https://github.com/Trumpingtons/PollisSpreadsheets.jl} 0.1.1, MIT:\newline
    \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisSpreadsheets")}}
   {\fn{test/runtests.jl}: 59 tests of the values passed each way, the registration of functions, the server's answers
    on the local network, loading a module for a cell and the startup file. The worksheet functions were tried in Excel
-   16.115.3 for Mac (next pages).}
+   16.115.3 for Mac (next pages). \fn{test/google.jl}: 63 tests of Google Sheets, against a stand-in for Google's
+   services on the local network.}
 
 \nmsection{Why a package}
 Excel for Mac loads two kinds of add-ins: VBA add-ins (\fn{.xlam}) and Office add-ins written in JavaScript. It does
@@ -186,15 +187,52 @@ Statistics, and that a file outside the add-in's folder is not served.
     \fn{Float64}: convert in Julia, \fn{Int(x)}.
   \item \textbf{No VBA.} VBA cannot call an Office add-in written in JavaScript.
   \item \textbf{No handles.} Results go to the sheet as values; objects are not kept in Julia between formulas.
+  \item \textbf{Google's quotas.} The Sheets API limits the requests of each user per minute; a call over the limit
+    gives an error with status 429. While a Google Cloud project's publishing status is Testing, a refresh token
+    lasts 7 days, and \fn{google\_signin()} then opens the browser again.
+  \item \textbf{Spreadsheets only.} The sign-in asks for access to spreadsheets, not to Google Drive: sharing, moving
+    and deleting a spreadsheet are done in Google Sheets or Google Drive.
   \item \textbf{Any program on the computer can send code.} The server listens on \fn{127.0.0.1} only, but runs the
     Julia code any program on the same computer sends it. \fn{stop()} closes it.
 \end{itemize}
 
+\nmsection{Google Sheets}
+A spreadsheet of Google Sheets lives in Google Drive, not on the computer: PollisSpreadsheets reaches it through the
+Sheets API, version 4, with HTTP.jl, as the person who signed in. \fn{google\_signin()} follows OAuth 2.0 for an
+application on the user's own computer (\nmcite{hardt2012}{Hardt, 2012}): it opens Google's sign-in page in the
+browser, receives the code Google sends back on \fn{http://127.0.0.1}, and exchanges it, with Proof Key for Code
+Exchange (\nmcite{sakimura2015}{Sakimura, Bradley and Agarwal, 2015}), for a refresh token kept in
+\fn{\textasciitilde/.pollis/google/token.json}, which only its owner can read. Later calls get an access token from it,
+for an hour at a time, without the browser. The client ID and secret come from an OAuth client of type Desktop app in
+the user's own Google Cloud project, read from \fn{GOOGLE\_CLIENT\_ID} and \fn{GOOGLE\_CLIENT\_SECRET}.
+
+\begin{valuetable}{@{}P{62mm} L@{}}
+Function & What it does \\ \midrule
+\fn{create\_gsheet(title; sheets)} & a new spreadsheet, with the locale \fn{en\_US}; returns its ID \\
+\fn{write\_gsheet(id, table; sheet)} & a Tables.jl table with its header row; a sheet added or made larger as needed \\
+\fn{append\_gsheet(id, table; sheet)} & rows under the last row of a sheet \\
+\fn{read\_gsheet(id; sheet, range)} & a NamedTuple of vectors, each of the narrowest type; empty cells as \fn{missing} \\
+\fn{write\_cells}, \fn{read\_cells} & a value, a column or a matrix; formulas, which Google computes at once \\
+\fn{add\_named\_range}, \fn{format\_cells} & named ranges; text, fills, number formats, alignment and borders \\
+\fn{color\_scale}, \fn{freeze\_rows} & a colour scale by value; rows kept in view \\
+\fn{add\_chart(id; type, x, y, anchor)} & a scatter, line, column, bar or area chart, or a histogram \\
+\fn{gsheet\_info}, \fn{gsheet\_url} & the sheets and named ranges; the address in the browser \\
+\end{valuetable}
+
+Values are written as if typed (\fn{USER\_ENTERED}), so text starting with \fn{=} is a formula, or exactly as given
+with \fn{parse = false}. The 63 tests of \fn{test/google.jl} run every function against a stand-in for Google's
+sign-in and Sheets API served on the local network: the sign-in's round trip, with the stand-in checking the code
+challenge against the code verifier as Google does; the renewal of the access token; a table of 1,200 rows written into
+a sheet of 1,000 and read back; the requests for names, formats, colour scales and charts; and the code challenge of
+the example of RFC 7636. Google's own servers check what the stand-in cannot, such as how a formula is computed.
+
 \nmsection{References}
 {\footnotesize\raggedright\setlength{\parskip}{1pt}
+\nmref{hardt2012}{Hardt, D. (2012). The OAuth 2.0 Authorization Framework. \emph{RFC 6749}. \href{https://doi.org/10.17487/RFC6749}{\color{pblue}doi:10.17487/RFC6749}}
 \nmref{microsoft2026xll}{Microsoft (2026a). Extend custom functions with XLL user-defined functions. \emph{Office Add-ins documentation}. \href{https://learn.microsoft.com/office/dev/add-ins/excel/make-custom-functions-compatible-with-xll-udf}{\color{pblue}learn.microsoft.com}}
 \nmref{microsoft2026custom}{Microsoft (2026b). Create custom functions in Excel. \emph{Office Add-ins documentation}. \href{https://learn.microsoft.com/office/dev/add-ins/excel/custom-functions-overview}{\color{pblue}learn.microsoft.com}}
 \nmref{quinn2026}{Quinn, J. (2026). Tables.jl: an interface for tables in Julia. \href{https://github.com/JuliaData/Tables.jl}{\color{pblue}github.com/JuliaData/Tables.jl}}
+\nmref{sakimura2015}{Sakimura, N., Bradley, J. and Agarwal, N. (2015). Proof Key for Code Exchange by OAuth Public Clients. \emph{RFC 7636}. \href{https://doi.org/10.17487/RFC7636}{\color{pblue}doi:10.17487/RFC7636}}
 \nmref{swannell2026}{Swannell, P. (2026). CallFromExcel.jl: call Julia from Microsoft Excel worksheet formulas and VBA, version 0.2.2. \href{https://github.com/PGS62/CallFromExcel.jl}{\color{pblue}github.com/PGS62/CallFromExcel.jl}}
 }
 

@@ -9,8 +9,14 @@ module PollisSpreadsheets
 
 using HTTP, JSON3, Tables
 using PrecompileTools: @setup_workload, @compile_workload
+using Base64: base64encode
+using Dates
+using Random: RandomDevice
+using SHA: sha256
 
 export serve, stop, excel, @excel, install_excel, uninstall_excel, range_table
+export google_signin, google_signout, create_gsheet, gsheet_url, gsheet_info, write_gsheet, append_gsheet, write_cells,
+	read_gsheet, read_cells, add_named_range, format_cells, color_scale, freeze_rows, add_chart
 
 """The port the server listens on by default."""
 const DEFAULT_PORT = 2700
@@ -271,7 +277,7 @@ const TYPES = Dict(".html" => "text/html; charset=utf-8", ".js" => "text/javascr
 
 respond(status, type, body) = HTTP.Response(status, ["Content-Type" => type, "Cache-Control" => "no-store"], body)
 
-body_bytes(req) = req.body isa AbstractVector{UInt8} ? req.body : req.body.data
+body_bytes(req) = req.body isa AbstractVector{UInt8} ? req.body : hasproperty(req.body, :data) ? req.body.data : UInt8[]
 
 function handle(req::HTTP.Request)
 	target = HTTP.URI(req.target).path
@@ -428,6 +434,8 @@ function uninstall_excel()
 	rm(file)
 	true
 end
+
+include("google.jl")
 
 # ---------------------------------------------------------------- precompiling
 

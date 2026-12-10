@@ -1,15 +1,16 @@
 # PollisSpreadsheets.jl
 
-Julia functions in spreadsheet formulas: in Excel for Mac, through the add-in Pollis in Excel.
+Julia in spreadsheets: functions in the formulas of Excel for Mac, and Google Sheets written and read from Julia.
 
-PollisSpreadsheets runs a small web server in your Julia session, and an Office add-in, Pollis in Excel, calls it from Excel for Mac:
+**Excel for Mac.** A small web server in your Julia session answers the add-in Pollis in Excel:
 
-- `=JL.EVAL("using LinearAlgebra")` runs Julia code.
-- `=JL.CALL("eigvals"; A1:B2)` passes a range to a Julia function as a matrix and spills its result.
-- `@excel function f(x, y) ... end` makes your own function a worksheet function, `=JL.F(A1; B1)`, with help in the formula bar.
-- Tables of Tables.jl come back with a header row; `range_table` reads a range with one.
+- `=JL.EVAL("using LinearAlgebra")` runs Julia code; `=JL.CALL("eigvals"; A1:B2)` passes a range as a matrix and spills the result.
+- `@excel function f(x, y) ... end` makes `=JL.F(A1; B1)`, with help in the formula bar.
 
-The separator of arguments is `;` or `,`, as Excel's settings say.
+**Google Sheets.** Through Google's Sheets API, after a sign-in with your own OAuth client (type Desktop app):
+
+- `write_gsheet`, `append_gsheet` and `read_gsheet` move Tables.jl tables; `write_cells` and `read_cells` move ranges and formulas, which Google computes at once.
+- `add_named_range`, `format_cells`, `color_scale`, `freeze_rows` and `add_chart` leave names, formats and charts.
 
 ## Installation
 
@@ -23,17 +24,19 @@ Pkg.add("PollisSpreadsheets")
 
 ```julia
 using PollisSpreadsheets
-serve()            # Julia answers Excel at http://localhost:2700
-install_excel()    # puts Pollis in Excel into Excel for Mac
-```
+serve(); install_excel()   # then reopen Excel and open Pollis in Excel from Add-ins
 
-Quit and reopen Excel, open Pollis in Excel with Add-ins on the Home tab, and type `=JL.EVAL("sqrt(2)")` in a cell.
+google_signin()            # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in ENV
+id = create_gsheet("Results")
+write_gsheet(id, (x = [1, 2], y = [3.5, 4.5]))
+read_gsheet(id)
+```
 
 ## Documentation
 
-The vignette, `vignette/PollisSpreadsheets.tex`, describes the functions, the startup file, tables and the limits. In Pollis, Compose › Spreadsheets › Create a Julia Excel Add-On does each step.
+The vignette, `vignette/PollisSpreadsheets.tex`, describes the functions and their limits. In Pollis: Compose › Spreadsheets › Create a Julia Excel Add-On, and Write and Import Google Sheets.
 
-The design follows CallFromExcel.jl by Philip Swannell, which brings Julia to Excel for Windows.
+The Excel design follows CallFromExcel.jl by Philip Swannell, for Excel for Windows.
 
 ## Licence
 

@@ -112,3 +112,4 @@ end
 	@test FUNCTIONS["ADD"].args == ["x", "y"]
 	@test isdefined(sheet, :LinearAlgebra)
 end
+include("google.jl")
