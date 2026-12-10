@@ -14,7 +14,7 @@ using Dates
 using Random: RandomDevice
 using SHA: sha256
 
-export serve, stop, excel, @excel, install_excel, uninstall_excel, range_table
+export serve, stop, excel, @excel, install_excel, uninstall_excel, install_calc, uninstall_calc, range_table
 export google_signin, google_signout, create_gsheet, gsheet_url, gsheet_info, write_gsheet, append_gsheet, write_cells,
 	read_gsheet, read_cells, add_named_range, format_cells, color_scale, freeze_rows, add_chart
 
@@ -435,6 +435,7 @@ function uninstall_excel()
 	true
 end
 
+include("calc.jl")
 include("google.jl")
 
 # ---------------------------------------------------------------- precompiling

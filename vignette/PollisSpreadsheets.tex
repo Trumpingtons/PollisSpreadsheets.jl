@@ -43,21 +43,23 @@
 \emergencystretch=3em
 
 \nmhead{Pollis in Excel}
-  {PollisSpreadsheets: Julia in Excel formulas and Google Sheets}
-  {A web server in the Julia session, an Office add-in for Excel for Mac that calls it, and functions of one's own
-   registered with \fn{@excel}; Google Sheets written and read through its web API}
+  {PollisSpreadsheets: Julia in Excel and Calc formulas, and Google Sheets}
+  {A web server in the Julia session, an Office add-in for Excel for Mac and Basic functions for LibreOffice Calc that
+   call it, and functions of one's own registered with \fn{@excel}; Google Sheets written and read through its web API}
 
 \factsheet
   {Powers Compose \gt Spreadsheets \gt Create a Julia Excel Add-On, whose steps install the package, start the server in
-   the Julia REPL, put the add-in into Excel and try the first formulas, and Write and Import Google Sheets.}
+   the Julia REPL, put the add-in into Excel and try the first formulas; Create a Julia LibreOffice Calc Add-On, which does the same for LibreOffice Calc; and Write and
+   Import Google Sheets.}
   {CallFromExcel.jl (\nmcite{swannell2026}{Swannell, 2026}) calls Julia from worksheet formulas and VBA, through an
    add-in for Excel for Windows. Excel for Mac does not load add-ins of that kind (\nmcite{microsoft2026xll}{Microsoft,
    2026a}), and no package of the General registry, by name and description, brings Julia to Excel for Mac.}
-  {\package{PollisSpreadsheets}{https://github.com/Trumpingtons/PollisSpreadsheets.jl} 0.1.1, MIT:\newline
+  {\package{PollisSpreadsheets}{https://github.com/Trumpingtons/PollisSpreadsheets.jl} 0.1.2, MIT:\newline
    \fn{Pkg.Registry.add(url = "https://github.com/Trumpingtons/PollisRegistry.git")}\newline \fn{Pkg.add("PollisSpreadsheets")}}
   {\fn{test/runtests.jl}: 59 tests of the values passed each way, the registration of functions, the server's answers
    on the local network, loading a module for a cell and the startup file. The worksheet functions were tried in Excel
-   16.115.3 for Mac (next pages). \fn{test/google.jl}: 63 tests of Google Sheets, against a stand-in for Google's
+   16.115.3 for Mac (next pages). \fn{test/calc.jl}: 25 tests of the add-on for LibreOffice Calc, in a profile made for
+   them. \fn{test/google.jl}: 63 tests of Google Sheets, against a stand-in for Google's
    services on the local network.}
 
 \nmsection{Why a package}
@@ -195,6 +197,22 @@ Statistics, and that a file outside the add-in's folder is not served.
   \item \textbf{Any program on the computer can send code.} The server listens on \fn{127.0.0.1} only, but runs the
     Julia code any program on the same computer sends it. \fn{stop()} closes it.
 \end{itemize}
+
+\nmsection{LibreOffice Calc}
+LibreOffice Calc calls functions of Basic, LibreOffice's language for macros, from its formulas as it calls its own,
+from the Standard library of the user's profile. \fn{install\_calc(; port, trust)} writes two modules there: Pollis in
+Calc, whose \fn{JL\_EVAL} and \fn{JL\_CALL} write their arguments as JSON and post them to the same server as Excel's
+add-in, and a module with one function for each function registered with \fn{@excel}, \fn{JL\_TRIPLE} for
+\fn{triple}, run again after registering more. Basic's conversions of numbers to text keep 15 digits: a number they
+do not give back exactly is sent as its decimal expansion, worked out in Basic, so that Julia reads the same
+\fn{Float64}. LibreOffice must be quit, as it writes its libraries
+back when it quits. Under LibreOffice's default macro security, a saved spreadsheet runs macros only in a trusted
+location: \fn{trust} names a folder that \fn{install\_calc} adds to the trusted locations, and \fn{uninstall\_calc()}
+takes out the modules and that folder, leaving the user's own trusted locations. A vector, a matrix or a table fills
+an array formula; an error comes back as text starting with \fn{Julia:}. The worksheet functions were tried in
+LibreOffice 26.8 for Mac, in a spreadsheet saved in a trusted folder and opened again: \fn{JL\_EVAL("sqrt(2)")} gave
+1.4142135623731, \fn{JL\_TRIPLE(7)} 21 and \fn{JL\_ADD(1; 2)} 3. The functions have no help in Calc's Function
+Wizard.
 
 \nmsection{Google Sheets}
 A spreadsheet of Google Sheets lives in Google Drive, not on the computer: PollisSpreadsheets reaches it through the
